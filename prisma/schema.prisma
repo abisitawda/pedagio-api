@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Tarifa {
+  id              Int      @id @default(autoincrement())
+  placa           String
+  origem          String
+  destino         String
+  valor           Float
+  concessionaria  String
+  dataPassagem    DateTime
+  externalId      String?
+  rawJson         String?
+  dataColeta      DateTime @default(now())
+  execucaoId      Int?
+  execucao        Execucao? @relation(fields: [execucaoId], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([placa])
+  @@index([execucaoId])
+  @@index([dataPassagem])
+}
+
+model Execucao {
+  id               Int      @id @default(autoincrement())
+  emailUsado       String?
+  iniciadaEm       DateTime @default(now())
+  concluidaEm      DateTime?
+  tarifasColetadas Int      @default(0)
+  status           String   @default("running")
+  erro             String?
+  tarifas          Tarifa[]
+
+  @@index([status])
+}
+
+model Proprietario {
+  id           Int      @id @default(autoincrement())
+  placa        String   @unique
+  nome         String?
+  email        String?
+  telefone     String?
+  documento    String?
+  rawJson      String?
+  consultadoEm DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([placa])
+  @@index([nome])
+}
