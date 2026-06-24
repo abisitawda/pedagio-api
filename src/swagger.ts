@@ -8,8 +8,8 @@ export const swaggerSpec = {
   },
   servers: [
     {
-      url: "http://localhost:3000",
-      description: "Desenvolvimento",
+      url: "/",
+      description: "Produção",
     },
   ],
   paths: {
