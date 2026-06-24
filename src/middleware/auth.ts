@@ -3,7 +3,7 @@ import { config } from "../config";
 
 type RoutePermission = "tarifas" | "proprietarios" | "execucoes" | "admin";
 
-const routeKeyMap: Record<RoutePermission, string> = {
+const routeKeyMap: Record<RoutePermission, string | undefined> = {
   tarifas: config.apiKeyTarifas,
   proprietarios: config.apiKeyProprietarios,
   execucoes: config.apiKeyExecucoes,
