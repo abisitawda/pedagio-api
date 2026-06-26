@@ -492,12 +492,21 @@ export const swaggerSpec = {
         },
       },
     },
-    "/api/debitos/consultar": {
+    "/api/debitos/consultar/{execucaoId}": {
       post: {
         tags: ["Débitos"],
-        summary: "Dispara consulta de débitos em massa",
-        description: "Consulta débitos de todas as placas coletadas no Freeflow.",
+        summary: "Dispara consulta de débitos em massa por execução",
+        description: "Consulta débitos de todas as placas de uma execução específica no Freeflow.",
         security: [{ ApiKeyAuth: [] }],
+        parameters: [
+          {
+            name: "execucaoId",
+            in: "path",
+            required: true,
+            description: "ID da execução",
+            schema: { type: "integer", example: 1 },
+          },
+        ],
         responses: {
           "200": {
             description: "Consulta concluída",
@@ -507,6 +516,7 @@ export const swaggerSpec = {
                   type: "object",
                   properties: {
                     message: { type: "string", example: "Consulta de debitos concluida" },
+                    execucaoId: { type: "integer" },
                     total: { type: "integer" },
                     erros: { type: "array", items: { type: "string" } },
                   },
@@ -514,6 +524,8 @@ export const swaggerSpec = {
               },
             },
           },
+          "400": { description: "ID inválido" },
+          "404": { description: "Execução não encontrada" },
           "500": { description: "Erro interno" },
           "401": { $ref: "#/components/responses/Unauthorized" },
           "403": { $ref: "#/components/responses/Forbidden" },

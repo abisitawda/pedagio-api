@@ -215,15 +215,26 @@ router.get("/debitos/:placa", async (req: Request, res: Response) => {
   res.json(debito);
 });
 
-router.post("/debitos/consultar", async (req: Request, res: Response) => {
+router.post("/debitos/consultar/:execucaoId", async (req: Request, res: Response) => {
   try {
-    const execucaoId = parseInt(req.query.execucaoId as string) || undefined;
+    const execucaoId = parseInt(req.params.execucaoId as string, 10);
 
-    const where: Record<string, unknown> = {};
-    if (execucaoId && !isNaN(execucaoId)) where.execucaoId = execucaoId;
+    if (isNaN(execucaoId)) {
+      res.status(400).json({ error: "execucaoId invalido" });
+      return;
+    }
+
+    const execucao = await prisma.execucao.findUnique({
+      where: { id: execucaoId },
+    });
+
+    if (!execucao) {
+      res.status(404).json({ error: "Execucao nao encontrada" });
+      return;
+    }
 
     const tarifas = await prisma.tarifa.findMany({
-      where,
+      where: { execucaoId },
       select: { placa: true },
       distinct: ["placa"],
     });
@@ -233,7 +244,7 @@ router.post("/debitos/consultar", async (req: Request, res: Response) => {
 
     res.json({
       message: "Consulta de debitos concluida",
-      execucaoId: execucaoId || null,
+      execucaoId,
       ...result,
     });
   } catch (err) {
