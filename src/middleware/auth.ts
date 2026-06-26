@@ -1,12 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { config } from "../config";
 
-type RoutePermission = "tarifas" | "proprietarios" | "execucoes" | "admin";
+type RoutePermission = "tarifas" | "proprietarios" | "execucoes" | "debitos" | "admin";
 
 const routeKeyMap: Record<RoutePermission, string | undefined> = {
   tarifas: config.apiKeyTarifas,
   proprietarios: config.apiKeyProprietarios,
   execucoes: config.apiKeyExecucoes,
+  debitos: config.apiKeyDebitos,
   admin: config.apiKeyAdmin,
 };
 
@@ -14,6 +15,7 @@ function detectPermission(path: string, method: string): RoutePermission | null 
   if (path.startsWith("/tarifas")) return "tarifas";
   if (path.startsWith("/proprietarios")) return "proprietarios";
   if (path.startsWith("/execucoes")) return "execucoes";
+  if (path.startsWith("/debitos")) return "debitos";
   if (path === "/coletar" && method === "POST") return "admin";
   return null;
 }

@@ -55,3 +55,16 @@ model Proprietario {
   @@index([placa])
   @@index([nome])
 }
+
+model Debito {
+  id              Int      @id @default(autoincrement())
+  placa           String   @unique
+  totalCobrancas  Int      @default(0)
+  totalValor      Float    @default(0)
+  cobrancasAbertas Int     @default(0)
+  valorAberto     Float    @default(0)
+  ultimaConsulta  DateTime @default(now())
+  rawJson         String?
+
+  @@index([placa])
+}

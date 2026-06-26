@@ -417,6 +417,138 @@ export const swaggerSpec = {
         },
       },
     },
+    "/api/debitos": {
+      get: {
+        tags: ["Débitos"],
+        summary: "Lista débitos com paginação",
+        description: "Retorna débitos de pedágio por placa, com busca textual.",
+        security: [{ ApiKeyAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 50 },
+          },
+          {
+            name: "busca",
+            in: "query",
+            description: "Filtrar por placa",
+            schema: { type: "string", example: "ABC1D23" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Lista paginada de débitos",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/Debito" },
+                    },
+                    pagination: { $ref: "#/components/schemas/Paginacao" },
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/api/debitos/{placa}": {
+      get: {
+        tags: ["Débitos"],
+        summary: "Obtém débito de uma placa",
+        description: "Retorna débito da placa (consulta automaticamente se não existir).",
+        security: [{ ApiKeyAuth: [] }],
+        parameters: [
+          {
+            name: "placa",
+            in: "path",
+            required: true,
+            schema: { type: "string", example: "ABC1D23" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Débito da placa",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Debito" },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/api/debitos/consultar": {
+      post: {
+        tags: ["Débitos"],
+        summary: "Dispara consulta de débitos em massa",
+        description: "Consulta débitos de todas as placas coletadas no Freeflow.",
+        security: [{ ApiKeyAuth: [] }],
+        responses: {
+          "200": {
+            description: "Consulta concluída",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: { type: "string", example: "Consulta de debitos concluida" },
+                    total: { type: "integer" },
+                    erros: { type: "array", items: { type: "string" } },
+                  },
+                },
+              },
+            },
+          },
+          "500": { description: "Erro interno" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/api/debitos/consultar/{placa}": {
+      post: {
+        tags: ["Débitos"],
+        summary: "Dispara consulta de débito de uma placa",
+        description: "Consulta débito de uma placa específica no Freeflow.",
+        security: [{ ApiKeyAuth: [] }],
+        parameters: [
+          {
+            name: "placa",
+            in: "path",
+            required: true,
+            schema: { type: "string", example: "ABC1D23" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Débito consultado",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Debito" },
+              },
+            },
+          },
+          "500": { description: "Erro interno" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
   },
   components: {
     schemas: {
@@ -534,6 +666,19 @@ export const swaggerSpec = {
           },
         },
       },
+      Debito: {
+        type: "object",
+        properties: {
+          id: { type: "integer", example: 1 },
+          placa: { type: "string", example: "ABC1D23" },
+          totalCobrancas: { type: "integer", example: 20 },
+          totalValor: { type: "number", format: "float", example: 194.0 },
+          cobrancasAbertas: { type: "integer", example: 20 },
+          valorAberto: { type: "number", format: "float", example: 194.0 },
+          ultimaConsulta: { type: "string", format: "date-time" },
+          rawJson: { type: "string", nullable: true },
+        },
+      },
       Paginacao: {
         type: "object",
         properties: {
@@ -550,7 +695,7 @@ export const swaggerSpec = {
         in: "header",
         name: "X-API-Key",
         description:
-          "Chave de API. Pode ser a chave mestre (acesso total) ou uma chave específica com permissão para o recurso desejado (tarifas, proprietarios, execucoes, admin).",
+          "Chave de API. Pode ser a chave mestre (acesso total) ou uma chave específica com permissão para o recurso desejado (tarifas, proprietarios, execucoes, debitos, admin).",
       },
     },
     responses: {

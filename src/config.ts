@@ -16,5 +16,6 @@ export const config = {
   apiKeyTarifas: process.env.API_KEY_TARIFAS,
   apiKeyProprietarios: process.env.API_KEY_PROPRIETARIOS,
   apiKeyExecucoes: process.env.API_KEY_EXECUCOES,
+  apiKeyDebitos: process.env.API_KEY_DEBITOS,
   apiKeyAdmin: process.env.API_KEY_ADMIN,
 };

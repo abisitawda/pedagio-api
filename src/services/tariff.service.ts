@@ -2,6 +2,7 @@ import axios from "axios";
 import { prisma } from "../database";
 import { config } from "../config";
 import { consultarProprietariosDasPlacas } from "./proprietario.service";
+import { consultarDebitosDasPlacas } from "./debito.service";
 import type { MailTmMessage, PassagemExterna, PassagensResponse } from "../types";
 
 const MAIL_API = "https://api.mail.tm";
@@ -244,6 +245,12 @@ export async function coletarTarifas(): Promise<{ total: number; erros: string[]
       const propResult = await consultarProprietariosDasPlacas([...placasColetadas]);
       if (propResult.erros.length > 0) {
         erros.push(`Proprietarios: ${propResult.erros.join("; ")}`);
+      }
+
+      console.log(`Consultando debitos de ${placasColetadas.size} placas...`);
+      const debResult = await consultarDebitosDasPlacas([...placasColetadas]);
+      if (debResult.erros.length > 0) {
+        erros.push(`Debitos: ${debResult.erros.join("; ")}`);
       }
     }
 

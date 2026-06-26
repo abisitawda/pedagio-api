@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../database";
 import { coletarTarifas } from "../services/tariff.service";
+import { consultarDebito, consultarDebitosDasPlacas } from "../services/debito.service";
 
 const router = Router();
 
@@ -167,6 +168,80 @@ router.get("/proprietarios/:placa", async (req: Request, res: Response) => {
   }
 
   res.json(proprietario);
+});
+
+router.get("/debitos", async (req: Request, res: Response) => {
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
+  const skip = (page - 1) * limit;
+  const busca = req.query.busca as string | undefined;
+
+  const where: Record<string, unknown> = {};
+  if (busca) {
+    where.OR = [
+      { placa: { contains: busca } },
+    ];
+  }
+
+  const [debitos, total] = await Promise.all([
+    prisma.debito.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { ultimaConsulta: "desc" },
+    }),
+    prisma.debito.count({ where }),
+  ]);
+
+  res.json({
+    data: debitos,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+});
+
+router.get("/debitos/:placa", async (req: Request, res: Response) => {
+  const placa = (req.params.placa as string).toUpperCase().trim();
+
+  let debito = await prisma.debito.findUnique({
+    where: { placa },
+  });
+
+  if (!debito) {
+    debito = await prisma.debito.create({
+      data: await consultarDebito(placa),
+    });
+  }
+
+  res.json(debito);
+});
+
+router.post("/debitos/consultar", async (_req: Request, res: Response) => {
+  try {
+    const tarifas = await prisma.tarifa.findMany({
+      select: { placa: true },
+      distinct: ["placa"],
+    });
+
+    const placas = tarifas.map((t) => t.placa);
+    const result = await consultarDebitosDasPlacas(placas);
+
+    res.json({
+      message: "Consulta de debitos concluida",
+      ...result,
+    });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+router.post("/debitos/consultar/:placa", async (req: Request, res: Response) => {
+  try {
+    const placa = (req.params.placa as string).toUpperCase().trim();
+    const debito = await consultarDebito(placa);
+    res.json(debito);
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
 });
 
 export default router;
