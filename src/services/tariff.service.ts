@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { prisma } from "../database";
 import { config } from "../config";
 import { consultarProprietariosDasPlacas } from "./proprietario.service";
@@ -190,7 +190,7 @@ export async function coletarTarifas(): Promise<{ total: number; erros: string[]
         Origin: ORIGIN,
         "Content-Type": "application/json",
       },
-      timeout: 60000,
+      timeout: 30000,
     });
 
     let pagina = 1;
@@ -205,37 +205,60 @@ export async function coletarTarifas(): Promise<{ total: number; erros: string[]
       else if (pagina < 50) limit = Math.min(500, restante);
       else limit = Math.min(100, restante);
 
-      try {
-        const res = await api.get<PassagensResponse>("/passagens", {
-          params: { page: pagina, limit },
-        });
+      let tentativas = 0;
+      let paginaOk = false;
 
-        const passagens = res.data?.passagens ?? [];
-        if (passagens.length === 0) break;
+      while (tentativas < 3 && !paginaOk) {
+        tentativas++;
+        try {
+          const res = await api.get<PassagensResponse>("/passagens", {
+            params: { page: pagina, limit },
+          });
 
-        for (const p of passagens) {
+          const passagens = res.data?.passagens ?? [];
+          if (passagens.length === 0) {
+            paginaOk = true;
+            break;
+          }
+
           try {
-            const dados = extrairDadosPassagem(p);
-            await prisma.tarifa.create({
-              data: {
-                ...dados,
-                execucaoId: execucao.id,
-              },
-            });
-            placasColetadas.add(dados.placa.toUpperCase().trim());
-            total++;
+            const dadosBatch = passagens.map((p) => ({
+              ...extrairDadosPassagem(p),
+              execucaoId: execucao.id,
+            }));
+
+            await prisma.tarifa.createMany({ data: dadosBatch });
+
+            for (const p of passagens) {
+              placasColetadas.add(
+                (p.placa || "").toString().toUpperCase().trim()
+              );
+            }
+
+            total += passagens.length;
           } catch (err) {
-            erros.push(`Erro salvar registro: ${err}`);
+            erros.push(`Erro salvar lote: ${err}`);
+          }
+
+          pagina++;
+          falhas = 0;
+          paginaOk = true;
+          await new Promise((r) => setTimeout(r, 800));
+        } catch (err) {
+          if (err instanceof AxiosError && err.response?.status === 401) {
+            throw new Error(`Token JWT expirou na pagina ${pagina} — abortando`);
+          }
+
+          if (tentativas < 3) {
+            const espera = Math.pow(2, tentativas) * 1000;
+            console.log(`Erro pagina ${pagina}, tentativa ${tentativas}/3 — esperando ${espera}ms`);
+            await new Promise((r) => setTimeout(r, espera));
+          } else {
+            falhas++;
+            erros.push(`Erro pagina ${pagina} apos 3 tentativas: ${err}`);
+            pagina++;
           }
         }
-
-        pagina++;
-        falhas = 0;
-        await new Promise((r) => setTimeout(r, 800));
-      } catch (err) {
-        falhas++;
-        erros.push(`Erro pagina ${pagina}: ${err}`);
-        pagina++;
       }
     }
 
